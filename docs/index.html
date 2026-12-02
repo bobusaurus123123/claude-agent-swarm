@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-swarm · 20 agents for Claude Code</title>
+<meta name="description" content="A Claude Code mod: 20 specialised agents, tasks split and assigned automatically.">
+<style>
+  :root {
+    --bg: #0f1012; --panel: #17181c; --line: #2a2c33; --text: #e9e6df;
+    --dim: #9a978f; --accent: #e8794a; --accent-2: #7fb8a4; --ro: #8ea3d6;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f3ec; --panel: #fffdf8; --line: #e1dccf; --text: #1d1c1a; --dim: #6b675e; --accent: #c4552a; --accent-2: #2f7a62; --ro: #3e5ca8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--sans); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  a { color: var(--accent); }
+  header { padding: 72px 0 40px; border-bottom: 1px solid var(--line); }
+  .tag { font: 13px var(--mono); color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: clamp(40px, 7vw, 76px); line-height: 1; margin: 14px 0 18px; letter-spacing: -.03em; }
+  h1 span { color: var(--accent); }
+  .lead { font-size: 20px; color: var(--dim); max-width: 640px; margin: 0 0 32px; }
+  .cmd { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line);
+         border-radius: 10px; padding: 14px 16px; font: 14px var(--mono); max-width: 720px; overflow-x: auto; }
+  .cmd code { flex: 1; white-space: nowrap; }
+  .cmd code::before { content: "> "; color: var(--accent); }
+  button { font: 13px var(--mono); background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+           padding: 7px 12px; cursor: pointer; flex-shrink: 0; }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  section { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .sub { color: var(--dim); margin: 0 0 28px; }
+  /* flow */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; counter-reset: step; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; position: relative; }
+  .step::before { counter-increment: step; content: "0" counter(step); font: 12px var(--mono); color: var(--accent); }
+  .step h3 { margin: 6px 0 6px; font-size: 17px; }
+  .step p { margin: 0; color: var(--dim); font-size: 14px; }
+  /* agents */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .filters button { background: transparent; color: var(--dim); border: 1px solid var(--line); }
+  .filters button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .agent { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .agent .n { font: 14px var(--mono); }
+  .agent .n b { color: var(--dim); font-weight: 400; }
+  .agent p { margin: 6px 0 10px; font-size: 14px; color: var(--dim); }
+  .pill { display: inline-block; font: 11px var(--mono); padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; margin-right: 4px; }
+  .ro { color: var(--ro); } .rw { color: var(--accent); } .web { color: var(--accent-2); } .model { color: var(--dim); }
+  .agent[hidden] { display: none; }
+  /* install */
+  .ways { display: grid; gap: 14px; }
+  .ways h3 { font-size: 15px; margin: 0 0 8px; font-family: var(--mono); color: var(--dim); font-weight: 400; }
+  ul.notes { padding-left: 20px; color: var(--dim); } ul.notes li { margin: 6px 0; }
+  footer { padding: 32px 0 56px; color: var(--dim); font-size: 14px; }
+  @media (max-width: 760px) { .flow { grid-template-columns: 1fr 1fr; } header { padding-top: 48px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="tag">Claude Code mod</div>
+    <h1>agent<span>-</span>swarm</h1>
+    <p class="lead">20 specialised agents. Give Claude a task, and it splits the work, picks the right agent for each part and runs them in parallel, without asking you first.</p>
+    <div class="cmd"><code id="c1">/plugin install agent-swarm --marketplace bobusaurus123123/claude-agent-swarm</code><button data-copy="c1">Copy</button></div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">A rule in Claude's system prompt turns every larger task into a swarm run.</p>
+    <div class="flow">
+      <div class="step"><h3>You ask</h3><p>One request, as big as you like: "build a quiz app with tests and docs".</p></div>
+      <div class="step"><h3>Claude splits</h3><p>It breaks the request into up to 20 subtasks on its own.</p></div>
+      <div class="step"><h3>Agents run</h3><p>Each subtask goes to the best-matching agent; independent ones run in parallel.</p></div>
+      <div class="step"><h3>You get one answer</h3><p>Claude checks every agent's report and sums up the result.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>The 20 agents</h2>
+    <p class="sub">Each one has its own role, tool access and model. Reviewers can only read, so they can't change your code by accident.</p>
+    <div class="filters" role="group" aria-label="Filter agents">
+      <button aria-pressed="true" data-f="all">all</button>
+      <button aria-pressed="false" data-f="code">code</button>
+      <button aria-pressed="false" data-f="ro">read-only</button>
+      <button aria-pressed="false" data-f="school">school &amp; writing</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">Pick whichever fits how you run Claude Code.</p>
+    <div class="ways">
+      <div><h3>In a terminal session</h3>
+        <div class="cmd"><code id="c2">/plugin install agent-swarm --marketplace bobusaurus123123/claude-agent-swarm</code><button data-copy="c2">Copy</button></div>
+        <p class="sub" style="margin:8px 0 0">Answer <b>y</b> to add the marketplace, then press Enter for the user scope.</p></div>
+      <div><h3>From a shell</h3>
+        <div class="cmd"><code id="c3">claude plugin install agent-swarm --marketplace bobusaurus123123/claude-agent-swarm</code><button data-copy="c3">Copy</button></div></div>
+      <div><h3>In the desktop app</h3>
+        <p style="margin:0">Click <b>+</b> next to the prompt box → <b>Plugins</b> → <b>Add marketplace</b> with <code>bobusaurus123123/claude-agent-swarm</code> → <b>Add plugin</b>.</p></div>
+    </div>
+    <h3 style="margin-top:32px">Good to know</h3>
+    <ul class="notes">
+      <li>Every agent uses its own tokens, so many parallel agents raise usage noticeably.</li>
+      <li>Claude Code caps how many agents run at once; extra ones wait their turn.</li>
+      <li>Small tasks are still done directly, without starting agents.</li>
+      <li>Type <code>/swarm</code> to list the agents.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">MIT licensed · <a href="https://github.com/bobusaurus123123/claude-agent-swarm">Source on GitHub</a></div></footer>
+
+<script>
+const AGENTS = [
+  ['researcher', 'Web research: facts, sources and current information, with citations.', 'web', 'sonnet', 'school'],
+  ['code-explorer', 'Finds code, files and how they connect in the project.', 'ro', 'haiku', 'code'],
+  ['architect', 'Plans structure and implementation steps for new features.', 'ro', '', 'code'],
+  ['implementer', 'Writes new code and builds or reworks features.', 'rw', '', 'code'],
+  ['bugfixer', 'Finds the root cause of bugs and fixes them.', 'rw', '', 'code'],
+  ['tester', 'Writes and runs tests, reports results.', 'rw', '', 'code'],
+  ['code-reviewer', 'Reviews code for bugs and quality.', 'ro', '', 'code'],
+  ['refactorer', 'Simplifies and cleans up code without changing behaviour.', 'rw', '', 'code'],
+  ['security', 'Looks for vulnerabilities, leaked secrets and unsafe patterns.', 'ro', '', 'code'],
+  ['performance', 'Measures and improves speed and memory use.', 'rw', '', 'code'],
+  ['docs', 'Writes READMEs, comments and technical documentation.', 'rw', '', 'code'],
+  ['frontend', 'Builds user interfaces: HTML, CSS, React, layout and design.', 'rw', '', 'code'],
+  ['backend', 'Builds servers, APIs and business logic.', 'rw', '', 'code'],
+  ['database', 'Designs databases, writes SQL and migrations.', 'rw', '', 'code'],
+  ['devops', 'Build, CI/CD, Docker, deployment and configuration.', 'rw', '', 'code'],
+  ['data-analyst', 'Analyses data: CSV, Excel, statistics, charts.', 'rw', '', 'code'],
+  ['writer', 'Writes texts: essays, presentations, reports, emails.', 'web', 'sonnet', 'school'],
+  ['explainer', 'Explains school topics and concepts clearly, with examples.', 'web', 'sonnet', 'school'],
+  ['translator', 'Translates texts and files between languages.', 'rw', 'sonnet', 'school'],
+  ['summarizer', 'Summarises files, PDFs and long texts briefly.', 'ro', 'haiku', 'school'],
+];
+const LABEL = { ro: 'read-only', rw: 'can edit', web: 'web' };
+const grid = document.getElementById('grid');
+AGENTS.forEach(([name, desc, access, model, group], i) => {
+  const el = document.createElement('article');
+  el.className = 'agent';
+  el.dataset.group = group; el.dataset.access = access;
+  el.innerHTML = `<div class="n"><b>${String(i + 1).padStart(2, '0')}</b> ${name}</div><p>${desc}</p>` +
+    `<span class="pill ${access}">${LABEL[access]}</span>` + (model ? `<span class="pill model">${model}</span>` : '');
+  grid.appendChild(el);
+});
+document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const f = b.dataset.f;
+  grid.querySelectorAll('.agent').forEach(a => {
+    a.hidden = !(f === 'all' || a.dataset.group === f || (f === 'ro' && a.dataset.access === 'ro'));
+  });
+}));
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+  b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1500);
+}));
+</script>
+</body>
+</html>

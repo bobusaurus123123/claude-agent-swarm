@@ -1,0 +1,5 @@
+{
+  "name": "agent-swarm",
+  "version": "0.2.0",
+  "description": "20 specialised agents; Claude splits every task and assigns the parts automatically, without asking."
+}

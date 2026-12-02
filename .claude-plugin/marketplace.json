@@ -1,0 +1,5 @@
+{
+  "name": "claude-agent-swarm",
+  "owner": { "name": "bobusaurus123123" },
+  "plugins": [{ "name": "agent-swarm", "source": "./" }]
+}
