@@ -61,7 +61,7 @@ test('a mode switch reaches the next prompt', async ($, on) => {
   })
 
   const before = await $.command.run({ command: 'swarm' } as never)
-  expect(before.text).toContain('Mode: direct')
+  expect(before.text).toContain('Mode: ask')
 
   const switched = await $.command.run({ command: 'swarm', args: 'team' } as never)
   expect(switched.text).toContain('Swarm mode: team')
@@ -84,4 +84,25 @@ test('coordinator mode falls back when agents cannot nest', async ($, on) => {
 
   await $.prompt.submit({ text: 'refactor everything' } as never)
   expect(seen.join(' ')).toContain('use direct mode instead')
+})
+
+test('ask is the default, and switching to off works', async ($, on) => {
+  let seen: readonly string[] = []
+  mock.store(on)
+  on('ui.status', () => ({ value: undefined }))
+  on('agent.limits', () => ({ value: { concurrent: 20, depth: 3, isBackgroundEnabled: true } }))
+  on('prompt.submit', (_, e) => {
+    seen = e.context ?? []
+    return { text: e.text }
+  })
+
+  await $.prompt.submit({ text: 'fix a typo' } as never)
+  expect(seen.join(' ')).toContain('Agent swarm mode: ask')
+
+  await $.command.run({ command: 'swarm', args: 'direct' } as never)
+  const back = await $.command.run({ command: 'swarm', args: 'off' } as never)
+  expect(back.text).toContain('Swarm mode: off')
+
+  await $.prompt.submit({ text: 'fix another typo' } as never)
+  expect(seen.join(' ')).toContain('Agent swarm mode: off')
 })

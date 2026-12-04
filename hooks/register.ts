@@ -7,7 +7,7 @@ const PLUGIN = 'agent-swarm'
 const MODE_KEY = 'mode'
 const ERRORS_KEY = 'registerErrors'
 
-const asMode = (stored: unknown): Mode => (isMode(stored) ? stored : 'direct')
+const asMode = (stored: unknown): Mode => (isMode(stored) ? stored : 'ask')
 
 // Set once all agents are registered in this copy of the module; a reload
 // starts it over, and the next prompt registers them again if needed.
@@ -58,7 +58,7 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register({
       name: 'swarm',
-      description: 'List the agents, or switch mode: /swarm direct | coordinator | team',
+      description: 'List the agents, or switch mode: /swarm ask | auto | off | direct | coordinator | team',
     })
     await setUp($)
 
@@ -102,7 +102,7 @@ export const register: Register = on => {
         text: [
           ...(errors.length > 0 ? ['Agents that failed to load:', ...errors, ''] : []),
           `Mode: ${mode} – ${MODES[mode]}`,
-          'Switch with /swarm direct | coordinator | team',
+          'Switch with /swarm ask | auto | off | direct | coordinator | team',
           '',
           ...list,
         ].join('\n'),
@@ -110,7 +110,7 @@ export const register: Register = on => {
     }
 
     if (!isMode(arg)) {
-      return { text: `Unknown mode "${arg}". Use: /swarm direct | coordinator | team` }
+      return { text: `Unknown mode "${arg}". Use: /swarm ask | auto | off | direct | coordinator | team` }
     }
 
     await $.store.set(MODE_KEY, arg)

@@ -1,6 +1,6 @@
 # agent-swarm
 
-A Claude Code mod that gives Claude **20 specialised agents** and makes it split every larger task into subtasks, assign each one to the best-matching agent and launch them in parallel, without asking you first.
+A Claude Code mod that gives Claude **20 specialised agents**. When a task is big enough to pay off, Claude splits it into subtasks, assigns each one to the best-matching agent and runs them in parallel. By default it asks you first; small tasks it keeps doing on its own.
 
 Website: https://bobusaurus123123.github.io/claude-agent-swarm/
 
@@ -25,16 +25,62 @@ In the Claude desktop app, where `/plugin` does not run: click **+** next to the
 ## What it does
 
 1. **Registers 20 specialist agent types** at session start, each named `agent-swarm:<name>`, with its own role prompt, tool access and model, plus an optional 21st, `agent-swarm:coordinator`.
-2. **Adds dispatch rules to Claude's system prompt**: for any task that needs more than a few tool calls, Claude uses the swarm in the mode you picked, without asking you for approval.
+2. **Adds swarm rules to Claude's system prompt**: when to use the swarm, and how, in the mode you picked.
 3. **`/swarm`** lists the agents and the current mode; the status line shows `Swarm: 20 agents · <mode>`.
 
-## Three modes
+## When to use it, and when not
 
-Switch any time with `/swarm direct`, `/swarm coordinator` or `/swarm team`. The choice is saved across sessions and applies from your next message.
+The swarm runs several agents at once. That makes big tasks faster, but every agent starts without the conversation's context and uses its own tokens. So it is worth it only for some tasks.
+
+**It pays off when all of these hold:**
+
+- the task has **at least 3 parts that can be done independently** (backend + frontend + tests + docs, or research on several topics);
+- doing it alone would take **many steps** (roughly 15 tool calls or more) or touch several files or areas;
+- the parts need **little of the conversation's context** to be done well.
+
+| Task | Use the swarm? |
+| --- | --- |
+| A project with many independent parts (an app with frontend, backend, tests and docs) | **Yes**: parallel work is where it shines |
+| Research on several topics at once | **Yes**: several researchers in parallel are fast |
+| Auditing a codebase from several angles (security, performance, review) | **Yes**: each agent takes one angle |
+| One essay, talk or letter | **No**: a text that reads as one piece is better written by one writer who knows the conversation |
+| A question, an explanation, a small fix | **No**: starting agents costs more than it saves |
+| Anything that hinges on details only the conversation knows | **No**: agents only see the brief Claude writes for them |
+
+**Pros**
+
+- **Faster on big tasks**: independent parts run at the same time.
+- **Focused roles**: each agent has one job and only the access it needs; reviewers can't edit your code by accident.
+- **A cleaner main conversation**: agents read files in their own context and send back a summary.
+- **Cheaper models where they're enough**: lookups and summaries run on Haiku.
+
+**Cons**
+
+- **More tokens**: each agent starts from scratch and re-reads what it needs; team mode costs the most.
+- **Lost context**: agents only know their brief, not your earlier messages.
+- **Wrong guesses multiply**: in a mode that doesn't ask, a misunderstood task sends several agents the wrong way.
+- **Conflicts**: two agents can touch the same file; Claude checks for this at the end.
+- **Slower on small tasks**: splitting, starting and merging take longer than just doing it.
+
+That's why the default mode, **ask**, uses these rules to spot a task that pays off and asks you before starting the swarm. When unsure, Claude counts a task as not paying off.
+
+## Modes
+
+Switch any time with `/swarm <mode>`. The choice is saved across sessions and applies from your next message.
+
+**When Claude uses the swarm:**
+
+| Mode | On a task that pays off | On a small task |
+| --- | --- | --- |
+| **ask** (default) | Asks you first: swarm, coordinator, team, or alone | Works alone |
+| **auto** | Uses the swarm right away and says why in one line | Works alone |
+| **off** | Works alone, unless you ask for the swarm in your message | Works alone |
+
+**How the swarm runs** (these also switch it on for every larger task, without asking):
 
 | Mode | Who hands out the work | How agents work |
 | --- | --- | --- |
-| **direct** (default) | Claude itself | Each agent works alone and reports back to Claude |
+| **direct** | Claude itself | Each agent works alone and reports back to Claude |
 | **coordinator** | The `coordinator` agent | Claude hands it the whole task; it plans and launches the specialists |
 | **team** | Claude, once at the start | Agents run as named teammates at the same time and message each other directly |
 
@@ -72,8 +118,8 @@ Simple lookups run on Haiku, writing tasks on Sonnet, the rest on your default s
 
 - Every agent uses its own tokens, so many parallel agents raise usage noticeably.
 - Claude Code caps how many agents run at once; extra ones run in sequence.
-- Small tasks (a few tool calls) are still done directly, without agents.
-- To change when an agent is picked, edit its `description` in `hooks/agents.ts`.
+- Whether a task pays off is Claude's own judgement against the rules above, so it can misjudge one. In ask mode you can always pick "No, do it alone".
+- To change when the swarm counts as worth it, edit the rules in `hooks/modes.ts`; to change when an agent is picked, edit its `description` in `hooks/agents.ts`.
 
 ## License
 

@@ -48,6 +48,18 @@
   .mode p { margin: 0; color: var(--dim); font-size: 14px; }
   .def { font: 11px var(--mono); color: var(--accent-2); border: 1px solid currentColor; border-radius: 99px; padding: 1px 7px; vertical-align: middle; font-weight: 400; }
   @media (max-width: 760px) { .modes { grid-template-columns: 1fr; } }
+  /* when to use */
+  .rule { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; padding: 18px 22px; margin-bottom: 18px; }
+  .rule p { margin: 0 0 6px; } .rule ol { margin: 0 0 8px; padding-left: 22px; } .rule li { margin: 4px 0; }
+  .dimp { color: var(--dim); font-size: 14px; }
+  .verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 28px; }
+  .v { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .v h3 { font-size: 15px; margin: 8px 0 4px; } .v p { margin: 0; color: var(--dim); font-size: 14px; }
+  .mark { font: 11px var(--mono); border: 1px solid currentColor; border-radius: 99px; padding: 2px 8px; }
+  .yes .mark { color: var(--accent-2); } .no .mark { color: var(--accent); }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .pc h3 { margin: 0 0 4px; font-size: 17px; }
+  @media (max-width: 760px) { .verdicts, .pc { grid-template-columns: 1fr; } }
   /* agents */
   .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
   .filters button { background: transparent; color: var(--dim); border: 1px solid var(--line); }
@@ -73,7 +85,7 @@
   <div class="wrap">
     <div class="tag">Claude Code mod</div>
     <h1>agent<span>-</span>swarm</h1>
-    <p class="lead">20 specialised agents. Give Claude a task, and it splits the work, picks the right agent for each part and runs them in parallel, without asking you first.</p>
+    <p class="lead">20 specialised agents. When a task is big enough to pay off, Claude splits the work, picks the right agent for each part and runs them in parallel. Small tasks it keeps doing on its own.</p>
     <div class="cmd"><code id="c1">/plugin install agent-swarm --marketplace bobusaurus123123/claude-agent-swarm</code><button data-copy="c1">Copy</button></div>
   </div>
 </header>
@@ -82,10 +94,10 @@
 <section>
   <div class="wrap">
     <h2>How it works</h2>
-    <p class="sub">A rule in Claude's system prompt turns every larger task into a swarm run. This is direct mode; see the other two below.</p>
+    <p class="sub">Rules in Claude's system prompt decide when a task is worth a swarm, and how to run it.</p>
     <div class="flow">
       <div class="step"><h3>You ask</h3><p>One request, as big as you like: "build a quiz app with tests and docs".</p></div>
-      <div class="step"><h3>Claude splits</h3><p>It breaks the request into up to 20 subtasks on its own.</p></div>
+      <div class="step"><h3>Claude checks, then splits</h3><p>If the task pays off, it asks you (by default), then breaks it into up to 20 subtasks.</p></div>
       <div class="step"><h3>Agents run</h3><p>Each subtask goes to the best-matching agent; independent ones run in parallel.</p></div>
       <div class="step"><h3>You get one answer</h3><p>Claude checks every agent's report and sums up the result.</p></div>
     </div>
@@ -94,10 +106,54 @@
 
 <section>
   <div class="wrap">
-    <h2>Three modes</h2>
-    <p class="sub">Pick how the swarm is run. Switch any time; the choice is saved and applies from your next message.</p>
+    <h2>When to use it, and when not</h2>
+    <p class="sub">Several agents at once make big tasks faster, but each one starts without your conversation and uses its own tokens. So the swarm is worth it only for some tasks.</p>
+    <div class="rule">
+      <p><b>It pays off when all three hold:</b></p>
+      <ol>
+        <li>the task has <b>at least 3 parts that can be done independently</b>;</li>
+        <li>doing it alone would take <b>many steps</b> (roughly 15 tool calls or more) or touch several files or areas;</li>
+        <li>the parts need <b>little of the conversation's context</b>.</li>
+      </ol>
+      <p class="dimp">When unsure, Claude counts a task as not paying off.</p>
+    </div>
+    <div class="verdicts">
+      <div class="v yes"><span class="mark">Use it</span><h3>A project with many independent parts</h3><p>An app with frontend, backend, tests and docs: parallel work is where it shines.</p></div>
+      <div class="v yes"><span class="mark">Use it</span><h3>Research on several topics</h3><p>Several researchers in parallel, each with its own sources.</p></div>
+      <div class="v yes"><span class="mark">Use it</span><h3>Auditing code from several angles</h3><p>Security, performance and review, one agent per angle.</p></div>
+      <div class="v no"><span class="mark">Skip it</span><h3>One essay, talk or letter</h3><p>A text that reads as one piece is better written by one writer who knows the conversation.</p></div>
+      <div class="v no"><span class="mark">Skip it</span><h3>A question or a small fix</h3><p>Starting agents costs more than it saves.</p></div>
+      <div class="v no"><span class="mark">Skip it</span><h3>Anything that needs the chat's details</h3><p>Agents only see the brief Claude writes for them, not your earlier messages.</p></div>
+    </div>
+    <div class="pc">
+      <div><h3>Pros</h3><ul class="notes">
+        <li><b>Faster on big tasks</b>: independent parts run at the same time.</li>
+        <li><b>Focused roles</b>: each agent has one job and only the access it needs.</li>
+        <li><b>A cleaner conversation</b>: agents read files in their own context and send back a summary.</li>
+        <li><b>Cheaper models where they're enough</b>: lookups and summaries run on Haiku.</li>
+      </ul></div>
+      <div><h3>Cons</h3><ul class="notes">
+        <li><b>More tokens</b>: each agent starts from scratch; team mode costs the most.</li>
+        <li><b>Lost context</b>: agents only know their brief.</li>
+        <li><b>Wrong guesses multiply</b>: a misunderstood task sends several agents the wrong way.</li>
+        <li><b>Slower on small tasks</b>: splitting, starting and merging take time.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Modes</h2>
+    <p class="sub">Switch any time with <code>/swarm &lt;mode&gt;</code>; the choice is saved and applies from your next message. The first three decide <em>when</em> the swarm is used.</p>
     <div class="modes">
-      <div class="mode"><code>/swarm direct</code><h3>Direct <span class="def">default</span></h3><p>Claude is the overseer. It splits the task, hands each part to an agent, and merges the reports. Agents work alone.</p></div>
+      <div class="mode"><code>/swarm ask</code><h3>Ask <span class="def">default</span></h3><p>On a task that pays off, Claude asks first: swarm, coordinator, team, or alone. Small tasks it does alone, without asking.</p></div>
+      <div class="mode"><code>/swarm auto</code><h3>Auto</h3><p>On a task that pays off, Claude starts the swarm right away and says why in one line. Small tasks it does alone.</p></div>
+      <div class="mode"><code>/swarm off</code><h3>Off</h3><p>Claude works alone. The agents run only when you ask for them in your message, like "use the swarm".</p></div>
+    </div>
+    <p class="sub" style="margin:28px 0 14px">The other three decide <em>how</em> it runs, and switch it on for every larger task, without asking:</p>
+    <div class="modes">
+      <div class="mode"><code>/swarm direct</code><h3>Direct</h3><p>Claude is the overseer. It splits the task, hands each part to an agent, and merges the reports. Agents work alone.</p></div>
       <div class="mode"><code>/swarm coordinator</code><h3>Coordinator</h3><p>A 21st agent takes the whole task, plans it and launches the specialists itself. Needs agents that may start agents; otherwise falls back to direct.</p></div>
       <div class="mode"><code>/swarm team</code><h3>Team</h3><p>Agents run as named teammates at the same time and message each other directly. Closest to a real team, and the most tokens.</p></div>
     </div>
@@ -135,7 +191,7 @@
     <ul class="notes">
       <li>Every agent uses its own tokens, so many parallel agents raise usage noticeably.</li>
       <li>Claude Code caps how many agents run at once; extra ones wait their turn.</li>
-      <li>Small tasks are still done directly, without starting agents.</li>
+      <li>Whether a task pays off is Claude's own judgement, so it can misjudge one. In ask mode you can always pick "No, do it alone".</li>
       <li>Type <code>/swarm</code> to list the agents and see the current mode.</li>
     </ul>
   </div>
