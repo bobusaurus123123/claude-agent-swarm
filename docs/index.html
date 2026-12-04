@@ -40,6 +40,14 @@
   .step::before { counter-increment: step; content: "0" counter(step); font: 12px var(--mono); color: var(--accent); }
   .step h3 { margin: 6px 0 6px; font-size: 17px; }
   .step p { margin: 0; color: var(--dim); font-size: 14px; }
+  /* modes */
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .mode { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .mode code { font: 13px var(--mono); color: var(--accent); }
+  .mode h3 { margin: 8px 0 6px; font-size: 18px; }
+  .mode p { margin: 0; color: var(--dim); font-size: 14px; }
+  .def { font: 11px var(--mono); color: var(--accent-2); border: 1px solid currentColor; border-radius: 99px; padding: 1px 7px; vertical-align: middle; font-weight: 400; }
+  @media (max-width: 760px) { .modes { grid-template-columns: 1fr; } }
   /* agents */
   .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
   .filters button { background: transparent; color: var(--dim); border: 1px solid var(--line); }
@@ -74,12 +82,24 @@
 <section>
   <div class="wrap">
     <h2>How it works</h2>
-    <p class="sub">A rule in Claude's system prompt turns every larger task into a swarm run.</p>
+    <p class="sub">A rule in Claude's system prompt turns every larger task into a swarm run. This is direct mode; see the other two below.</p>
     <div class="flow">
       <div class="step"><h3>You ask</h3><p>One request, as big as you like: "build a quiz app with tests and docs".</p></div>
       <div class="step"><h3>Claude splits</h3><p>It breaks the request into up to 20 subtasks on its own.</p></div>
       <div class="step"><h3>Agents run</h3><p>Each subtask goes to the best-matching agent; independent ones run in parallel.</p></div>
       <div class="step"><h3>You get one answer</h3><p>Claude checks every agent's report and sums up the result.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Three modes</h2>
+    <p class="sub">Pick how the swarm is run. Switch any time; the choice is saved and applies from your next message.</p>
+    <div class="modes">
+      <div class="mode"><code>/swarm direct</code><h3>Direct <span class="def">default</span></h3><p>Claude is the overseer. It splits the task, hands each part to an agent, and merges the reports. Agents work alone.</p></div>
+      <div class="mode"><code>/swarm coordinator</code><h3>Coordinator</h3><p>A 21st agent takes the whole task, plans it and launches the specialists itself. Needs agents that may start agents; otherwise falls back to direct.</p></div>
+      <div class="mode"><code>/swarm team</code><h3>Team</h3><p>Agents run as named teammates at the same time and message each other directly. Closest to a real team, and the most tokens.</p></div>
     </div>
   </div>
 </section>
@@ -116,7 +136,7 @@
       <li>Every agent uses its own tokens, so many parallel agents raise usage noticeably.</li>
       <li>Claude Code caps how many agents run at once; extra ones wait their turn.</li>
       <li>Small tasks are still done directly, without starting agents.</li>
-      <li>Type <code>/swarm</code> to list the agents.</li>
+      <li>Type <code>/swarm</code> to list the agents and see the current mode.</li>
     </ul>
   </div>
 </section>

@@ -24,9 +24,22 @@ In the Claude desktop app, where `/plugin` does not run: click **+** next to the
 
 ## What it does
 
-1. **Registers 20 agent types** at session start, each named `agent-swarm:<name>`, with its own role prompt, tool access and model.
-2. **Adds a dispatch rule to Claude's system prompt**: for any task that needs more than a few tool calls, Claude splits it into subtasks, assigns each to an agent and runs independent ones in parallel, without asking you for approval.
-3. **`/swarm`** lists the agents; the status line shows `Swarm: 20 agents ready`.
+1. **Registers 20 specialist agent types** at session start, each named `agent-swarm:<name>`, with its own role prompt, tool access and model, plus an optional 21st, `agent-swarm:coordinator`.
+2. **Adds dispatch rules to Claude's system prompt**: for any task that needs more than a few tool calls, Claude uses the swarm in the mode you picked, without asking you for approval.
+3. **`/swarm`** lists the agents and the current mode; the status line shows `Swarm: 20 agents · <mode>`.
+
+## Three modes
+
+Switch any time with `/swarm direct`, `/swarm coordinator` or `/swarm team`. The choice is saved across sessions and applies from your next message.
+
+| Mode | Who hands out the work | How agents work |
+| --- | --- | --- |
+| **direct** (default) | Claude itself | Each agent works alone and reports back to Claude |
+| **coordinator** | The `coordinator` agent | Claude hands it the whole task; it plans and launches the specialists |
+| **team** | Claude, once at the start | Agents run as named teammates at the same time and message each other directly |
+
+- **Coordinator mode** needs agents that may start other agents. If your setup doesn't allow nesting, `/swarm coordinator` says so and Claude falls back to direct mode. Set `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=2` (or more) to allow it.
+- **Team mode** needs teammates to be available in your Claude Code version; without them Claude falls back to direct mode. It uses the most tokens, since all agents run at once.
 
 ## The agents
 

@@ -9,7 +9,8 @@ export type SwarmAgent = {
   model?: string
 }
 
-const READ = ['Read', 'Glob', 'Grep'] as const
+// SendMessage lets an agent talk to its teammates in team mode.
+const READ = ['Read', 'Glob', 'Grep', 'SendMessage'] as const
 const SHELL = ['Bash', 'PowerShell'] as const
 const WRITE = [...READ, 'Edit', 'Write'] as const
 const WEB = ['WebSearch', 'WebFetch'] as const
@@ -39,6 +40,26 @@ export const AGENTS: readonly SwarmAgent[] = [
 
 export const promptOf = (a: SwarmAgent): string =>
   `${a.role}\n\nYou are part of a swarm of 20 agents. Complete your subtask ` +
-  `on your own without asking questions; fill gaps with sensible defaults. ` +
-  `End with a short report: what you did, which files are affected and what ` +
-  `is still open.`
+  `on your own without asking the user questions; fill gaps with sensible ` +
+  `defaults. If your brief names teammates, you are in a team: share results ` +
+  `that others need and ask them questions directly with SendMessage, and ` +
+  `don't edit files a teammate owns. End with a short report: what you did, ` +
+  `which files are affected and what is still open.`
+
+// The optional 21st agent: used only in coordinator mode, it plans the work
+// and launches the 20 specialists itself.
+export const COORDINATOR: SwarmAgent = {
+  name: 'coordinator',
+  description: 'Swarm coordinator: takes a whole task, plans it and launches the specialist agents (coordinator mode only).',
+  role:
+    'You are the coordinator of a swarm of 20 specialist agents, each available ' +
+    'to you as `agent-swarm:<name>` through the Agent tool. You do not do the ' +
+    'work yourself. Split the task into subtasks, give each to the best-matching ' +
+    'specialist with a complete brief, run independent ones in parallel and ' +
+    'dependent ones in order, passing on what later steps need. Check every ' +
+    'report, resolve conflicts (two agents touching the same file), and finish ' +
+    'with one combined report. If the Agent tool refuses to start agents, say ' +
+    'so in your first line and stop.',
+  tools: ['Agent', 'Read', 'Glob', 'Grep'],
+  model: 'inherit',
+}

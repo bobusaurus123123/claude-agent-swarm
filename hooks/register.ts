@@ -1,56 +1,128 @@
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
-import { AGENTS, promptOf } from './agents'
+import { AGENTS, COORDINATOR, promptOf } from './agents'
+import { MODES, type Mode, isMode, modeContext, swarmRules } from './modes'
 
 const PLUGIN = 'agent-swarm'
+const MODE_KEY = 'mode'
+const ERRORS_KEY = 'registerErrors'
 
-// The rule for the main Claude: split, assign, launch – without asking.
-const DISPATCH_RULES = [
-  '# Agent swarm (automatic assignment)',
-  `You have 20 agent types \`${PLUGIN}:<name>\` available:`,
-  ...AGENTS.map(a => `- ${PLUGIN}:${a.name} – ${a.description}`),
-  '',
-  'For any task that needs more than a few tool calls:',
-  '1. Split it into subtasks yourself (up to 20).',
-  '2. Assign each subtask to the best-matching agent type.',
-  '3. Launch independent subtasks in parallel with the Agent tool, dependent ones in sequence.',
-  '4. Do NOT ask the user for approval or details; make sensible assumptions.',
-  '5. Check the reports and summarise the result at the end.',
-  "This rule is the user's explicit request to launch agents without asking.",
-].join('\n')
+const asMode = (stored: unknown): Mode => (isMode(stored) ? stored : 'direct')
+
+// Set once all agents are registered in this copy of the module; a reload
+// starts it over, and the next prompt registers them again if needed.
+let isRegistered = false
+
+// Registers every agent on its own, so one refused spec can't take the others
+// down; a spec refused with SendMessage is retried without it.
+const registerAgents = async ($: EngineInterface): Promise<string[]> => {
+  const failed: string[] = []
+  for (const a of [...AGENTS, COORDINATOR]) {
+    const spec = {
+      name: a.name,
+      description: a.description,
+      prompt: promptOf(a),
+      ...(a.model ? { model: a.model } : {}),
+    }
+    try {
+      await $.agent.register({ ...spec, ...(a.tools ? { tools: a.tools } : {}) })
+    } catch {
+      try {
+        const tools = a.tools?.filter(t => t !== 'SendMessage')
+        await $.agent.register({ ...spec, ...(tools ? { tools } : {}) })
+      } catch (err) {
+        failed.push(`${a.name}: ${err instanceof Error ? err.message : String(err)}`)
+      }
+    }
+  }
+  isRegistered = failed.length === 0
+
+  return failed
+}
+
+const setUp = async ($: EngineInterface): Promise<void> => {
+  const failed = await registerAgents($)
+  const mode = asMode(await $.store.get(MODE_KEY))
+  $.ui.status(
+    failed.length === 0
+      ? `Swarm: ${AGENTS.length} agents · ${mode}`
+      : `Swarm: ${failed.length} agents failed to load`,
+  )
+  if (failed.length > 0) await $.store.set(ERRORS_KEY, failed)
+  else await $.store.delete(ERRORS_KEY)
+}
 
 export const register: Register = on => {
+  // Agent types can only be registered once the session is bound: after next(e).
   on('session.start', async ($, e, next) => {
-    for (const a of AGENTS) {
-      await $.agent.register({
-        name: a.name,
-        description: a.description,
-        prompt: promptOf(a),
-        ...(a.tools ? { tools: a.tools } : {}),
-        ...(a.model ? { model: a.model } : {}),
-      })
-    }
+    const started = await next(e)
     await $.command.register({
       name: 'swarm',
-      description: 'Lists the 20 agents of the swarm',
+      description: 'List the agents, or switch mode: /swarm direct | coordinator | team',
     })
-    $.ui.status(`Swarm: ${AGENTS.length} agents ready`)
+    await setUp($)
 
-    return next(e)
+    return started
   })
 
+  // The swarm and all three modes' rules, the same for the whole thread.
   on('prompt.compose', async ($, e, next) => {
     const composed = await next(e)
 
     return {
       sections: [
         ...composed.sections,
-        { id: `${PLUGIN}:dispatch`, text: DISPATCH_RULES, scope: 'session' },
+        { id: `${PLUGIN}:dispatch`, text: swarmRules(PLUGIN, AGENTS), scope: 'session' },
       ],
     }
   })
 
-  on('command.run', { command: 'swarm' }, () => ({
-    text: AGENTS.map((a, i) => `${i + 1}. ${a.name} – ${a.description}`).join('\n'),
-  }))
+  // The current mode rides along with every prompt, so a switch applies at once.
+  on('prompt.submit', async ($, e, next) => {
+    const mode = asMode(await $.store.get(MODE_KEY))
+    const { depth } = await $.agent.limits()
+
+    // Fallback: a session that started before the mod loaded, or a refused
+    // registration, gets the agents now, before the model reads the prompt.
+    if (!isRegistered) await setUp($)
+
+    return next({ ...e, context: [...(e.context ?? []), modeContext(mode, depth)] })
+  })
+
+  on('command.run', { command: 'swarm' }, async ($, e) => {
+    const arg = (e.args ?? '').trim().toLowerCase().replace(/^mode\s+/, '')
+
+    if (arg === '') {
+      const mode = asMode(await $.store.get(MODE_KEY))
+      const list = AGENTS.map((a, i) => `${i + 1}. ${a.name} – ${a.description}`)
+      const stored = await $.store.get(ERRORS_KEY)
+      const errors = Array.isArray(stored) ? stored.map(String) : []
+
+      return {
+        text: [
+          ...(errors.length > 0 ? ['Agents that failed to load:', ...errors, ''] : []),
+          `Mode: ${mode} – ${MODES[mode]}`,
+          'Switch with /swarm direct | coordinator | team',
+          '',
+          ...list,
+        ].join('\n'),
+      }
+    }
+
+    if (!isMode(arg)) {
+      return { text: `Unknown mode "${arg}". Use: /swarm direct | coordinator | team` }
+    }
+
+    await $.store.set(MODE_KEY, arg)
+    $.ui.status(`Swarm: ${AGENTS.length} agents · ${arg}`)
+    const { depth } = await $.agent.limits()
+    const warning =
+      arg === 'coordinator' && depth < 2
+        ? `\nNote: agents may only nest ${depth} level deep here, so the coordinator ` +
+          `can't launch agents; Claude falls back to direct mode. Set ` +
+          `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=2 or more to allow it.`
+        : ''
+
+    return { text: `Swarm mode: ${arg} – ${MODES[arg]}${warning}` }
+  })
 }
