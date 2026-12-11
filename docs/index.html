@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>agent-swarm · 20 agents for Claude Code</title>
-<meta name="description" content="A Claude Code mod: 20 specialised agents, tasks split and assigned automatically.">
+<title>agent-swarm · 25 agents for Claude Code</title>
+<meta name="description" content="A Claude Code mod: 25 specialised agents. On big tasks Claude asks to split the work among them; small ones it does alone.">
 <style>
   :root {
     --bg: #0f1012; --panel: #17181c; --line: #2a2c33; --text: #e9e6df;
@@ -70,7 +70,7 @@
   .agent .n b { color: var(--dim); font-weight: 400; }
   .agent p { margin: 6px 0 10px; font-size: 14px; color: var(--dim); }
   .pill { display: inline-block; font: 11px var(--mono); padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; margin-right: 4px; }
-  .ro { color: var(--ro); } .rw { color: var(--accent); } .web { color: var(--accent-2); } .model { color: var(--dim); }
+  .ro { color: var(--ro); } .rw { color: var(--accent); } .web { color: var(--accent-2); } .run { color: var(--accent-2); } .model { color: var(--dim); }
   .agent[hidden] { display: none; }
   /* install */
   .ways { display: grid; gap: 14px; }
@@ -85,7 +85,7 @@
   <div class="wrap">
     <div class="tag">Claude Code mod</div>
     <h1>agent<span>-</span>swarm</h1>
-    <p class="lead">20 specialised agents. When a task is big enough to pay off, Claude splits the work, picks the right agent for each part and runs them in parallel. Small tasks it keeps doing on its own.</p>
+    <p class="lead">25 specialised agents. When a task is big enough to pay off, Claude splits the work, picks the right agent for each part and runs them in parallel. Small tasks it keeps doing on its own.</p>
     <div class="cmd"><code id="c1">/plugin install agent-swarm --marketplace bobusaurus123123/claude-agent-swarm</code><button data-copy="c1">Copy</button></div>
   </div>
 </header>
@@ -162,8 +162,8 @@
 
 <section>
   <div class="wrap">
-    <h2>The 20 agents</h2>
-    <p class="sub">Each one has its own role, tool access and model. Reviewers can only read, so they can't change your code by accident.</p>
+    <h2>The 25 agents</h2>
+    <p class="sub">Each one has its own role, tool access and model. Reviewers and checkers can only read and report, so they can't change your work by accident.</p>
     <div class="filters" role="group" aria-label="Filter agents">
       <button aria-pressed="true" data-f="all">all</button>
       <button aria-pressed="false" data-f="code">code</button>
@@ -222,8 +222,13 @@ const AGENTS = [
   ['explainer', 'Explains school topics and concepts clearly, with examples.', 'web', 'sonnet', 'school'],
   ['translator', 'Translates texts and files between languages.', 'rw', 'sonnet', 'school'],
   ['summarizer', 'Summarises files, PDFs and long texts briefly.', 'ro', 'haiku', 'school'],
+  ['fact-checker', 'Checks claims, numbers and sources; marks each as confirmed, wrong or unverifiable.', 'ro', 'sonnet', 'school'],
+  ['proofreader', 'Fixes spelling, grammar and style without changing the content.', 'rw', 'sonnet', 'school'],
+  ['math-solver', 'Solves math and physics problems step by step and verifies the result.', 'rw', '', 'school'],
+  ['study-coach', 'Turns notes into flashcards, quiz questions or a study plan.', 'rw', 'sonnet', 'school'],
+  ['verifier', 'Runs the finished app or site, clicks through it in the browser and reports what breaks.', 'run', '', 'code'],
 ];
-const LABEL = { ro: 'read-only', rw: 'can edit', web: 'web' };
+const LABEL = { ro: 'read-only', rw: 'can edit', web: 'web', run: 'runs & checks' };
 const grid = document.getElementById('grid');
 AGENTS.forEach(([name, desc, access, model, group], i) => {
   const el = document.createElement('article');

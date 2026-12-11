@@ -1,4 +1,4 @@
-// The swarm's 20 agent types. Each is registered as `agent-swarm:<name>`;
+// The swarm's specialist agent types. Each is registered as `agent-swarm:<name>`;
 // `description` is the line Claude reads when it assigns work automatically.
 
 export type SwarmAgent = {
@@ -36,23 +36,28 @@ export const AGENTS: readonly SwarmAgent[] = [
   { name: 'explainer', description: 'Explains school topics and concepts clearly, with examples.', role: 'You explain step by step, with examples and without jargon.', tools: [...READ, ...WEB], model: 'sonnet' },
   { name: 'translator', description: 'Translates texts and files between languages.', role: 'You translate faithfully and naturally, with correct terminology.', tools: WRITE, model: 'sonnet' },
   { name: 'summarizer', description: 'Summarises files, PDFs and long texts briefly.', role: 'You summarise the essentials briefly and accurately.', tools: READ, model: 'haiku' },
+  { name: 'fact-checker', description: 'Checks claims, numbers and sources in a finished text or report (read-only).', role: 'You check every factual claim, number and source in the text against reliable sources. List each claim as confirmed, wrong (with the correction and a link) or unverifiable. Change nothing yourself.', tools: [...READ, ...WEB], model: 'sonnet' },
+  { name: 'proofreader', description: 'Fixes spelling, grammar and style in a text without changing its content.', role: 'You correct spelling, grammar, punctuation and clumsy wording in the language of the text. Keep the meaning, structure and voice; do not add or remove content. List the notable changes at the end.', tools: WRITE, model: 'sonnet' },
+  { name: 'math-solver', description: 'Solves math and physics problems step by step and verifies the result.', role: 'You solve the problem step by step, with each step explained so a student can follow it. Then verify the result independently, e.g. with a short script, a different method or by substituting back, and say how you checked it.', tools: [...READ, 'Write', ...SHELL] },
+  { name: 'study-coach', description: 'Turns notes or a chapter into flashcards, quiz questions or a study plan.', role: 'You turn learning material into study aids: flashcards (question and answer), quiz questions with solutions, or a study plan up to the exam date. Focus on what is most likely to be tested, and keep each card short.', tools: [...WRITE, ...WEB], model: 'sonnet' },
+  { name: 'verifier', description: 'Runs the finished app or site and checks that it really works, in the browser too.', role: 'You start the finished app or site and use it like a user: open the pages, click through the main flows, check the console for errors and that the result matches the task. Report what works and what does not, with the exact steps to reproduce each problem. Do not fix anything yourself.', tools: [...READ, ...SHELL, 'mcp__Claude_Browser__preview_start', 'mcp__Claude_Browser__navigate', 'mcp__Claude_Browser__read_page', 'mcp__Claude_Browser__get_page_text', 'mcp__Claude_Browser__find', 'mcp__Claude_Browser__computer', 'mcp__Claude_Browser__read_console_messages'] },
 ]
 
 export const promptOf = (a: SwarmAgent): string =>
-  `${a.role}\n\nYou are part of a swarm of 20 agents. Complete your subtask ` +
+  `${a.role}\n\nYou are part of a swarm of ${AGENTS.length} agents. Complete your subtask ` +
   `on your own without asking the user questions; fill gaps with sensible ` +
   `defaults. If your brief names teammates, you are in a team: share results ` +
   `that others need and ask them questions directly with SendMessage, and ` +
   `don't edit files a teammate owns. End with a short report: what you did, ` +
   `which files are affected and what is still open.`
 
-// The optional 21st agent: used only in coordinator mode, it plans the work
-// and launches the 20 specialists itself.
+// The optional extra agent: used only in coordinator mode, it plans the work
+// and launches the specialists itself.
 export const COORDINATOR: SwarmAgent = {
   name: 'coordinator',
   description: 'Swarm coordinator: takes a whole task, plans it and launches the specialist agents (coordinator mode only).',
   role:
-    'You are the coordinator of a swarm of 20 specialist agents, each available ' +
+    `You are the coordinator of a swarm of ${AGENTS.length} specialist agents, each available ` +
     'to you as `agent-swarm:<name>` through the Agent tool. You do not do the ' +
     'work yourself. Split the task into subtasks, give each to the best-matching ' +
     'specialist with a complete brief, run independent ones in parallel and ' +

@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-test('registers 21 agents and the /swarm command', async ($, on) => {
+test('registers 26 agents and the /swarm command', async ($, on) => {
   const agents: string[] = []
   mock.store(on)
   on('agent.register', (_, e) => {
@@ -13,7 +13,7 @@ test('registers 21 agents and the /swarm command', async ($, on) => {
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
-  expect(agents.length).toBe(21)
+  expect(agents.length).toBe(26)
   expect(agents).toContain('coordinator')
 })
 
@@ -31,7 +31,7 @@ test('a spec refused for SendMessage is retried without it', async ($, on) => {
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
-  expect(agents.length).toBe(21)
+  expect(agents.length).toBe(26)
 })
 
 test('a prompt registers the agents if the session start did not', async ($, on) => {
@@ -47,7 +47,7 @@ test('a prompt registers the agents if the session start did not', async ($, on)
 
   await $.prompt.submit({ text: 'hello' } as never)
 
-  expect(agents.length).toBe(21)
+  expect(agents.length).toBe(26)
 })
 
 test('a mode switch reaches the next prompt', async ($, on) => {

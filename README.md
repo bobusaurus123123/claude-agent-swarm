@@ -1,6 +1,6 @@
 # agent-swarm
 
-A Claude Code mod that gives Claude **20 specialised agents**. When a task is big enough to pay off, Claude splits it into subtasks, assigns each one to the best-matching agent and runs them in parallel. By default it asks you first; small tasks it keeps doing on its own.
+A Claude Code mod that gives Claude **25 specialised agents**. When a task is big enough to pay off, Claude splits it into subtasks, assigns each one to the best-matching agent and runs them in parallel. By default it asks you first; small tasks it keeps doing on its own.
 
 Website: https://bobusaurus123123.github.io/claude-agent-swarm/
 
@@ -24,9 +24,9 @@ In the Claude desktop app, where `/plugin` does not run: click **+** next to the
 
 ## What it does
 
-1. **Registers 20 specialist agent types** at session start, each named `agent-swarm:<name>`, with its own role prompt, tool access and model, plus an optional 21st, `agent-swarm:coordinator`.
+1. **Registers 25 specialist agent types** at session start, each named `agent-swarm:<name>`, with its own role prompt, tool access and model, plus an optional extra one, `agent-swarm:coordinator`.
 2. **Adds swarm rules to Claude's system prompt**: when to use the swarm, and how, in the mode you picked.
-3. **`/swarm`** lists the agents and the current mode; the status line shows `Swarm: 20 agents · <mode>`.
+3. **`/swarm`** lists the agents and the current mode; the status line shows `Swarm: 25 agents · <mode>`.
 
 ## When to use it, and when not
 
@@ -111,8 +111,13 @@ Switch any time with `/swarm <mode>`. The choice is saved across sessions and ap
 | explainer | Explains school topics and concepts | read + web |
 | translator | Translates texts and files | read, write |
 | summarizer | Summarises files and long texts | read-only |
+| fact-checker | Checks claims, numbers and sources; marks each as confirmed, wrong or unverifiable | read-only + web |
+| proofreader | Fixes spelling, grammar and style without changing the content | read, write |
+| math-solver | Solves math and physics problems step by step and verifies the result | read, write, shell |
+| study-coach | Turns notes into flashcards, quiz questions or a study plan | read, write, web |
+| verifier | Runs the finished app or site, clicks through it in the browser and reports what breaks | read, shell, browser |
 
-Simple lookups run on Haiku, writing tasks on Sonnet, the rest on your default subagent model.
+Simple lookups run on Haiku, writing tasks on Sonnet, the rest on your default subagent model. The fact-checker and verifier only report and never change anything, so they act as an independent check on the other agents. The verifier's browser tools exist only in the Claude desktop app; elsewhere it checks with shell commands alone.
 
 ## Good to know
 

@@ -19,7 +19,7 @@ export const isMode = (v: unknown): v is Mode =>
 export const swarmRules = (plugin: string, agents: readonly SwarmAgent[]): string =>
   [
     '# Agent swarm (automatic assignment)',
-    `You have 20 specialist agent types \`${plugin}:<name>\`:`,
+    `You have ${agents.length} specialist agent types \`${plugin}:<name>\`:`,
     ...agents.map(a => `- ${plugin}:${a.name} – ${a.description}`),
     '',
     'Follow the mode named in the "Agent swarm mode" note that comes with the',

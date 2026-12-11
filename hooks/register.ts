@@ -16,7 +16,7 @@ let isRegistered = false
 // Registers all agents at once: one after another took long enough that the
 // hook's time budget cut the list off partway. Each agent is registered on its
 // own, so one refused spec can't take the others down; a spec refused with
-// SendMessage is retried without it. Answers the names that failed, with why.
+// SendMessage or MCP tools is retried without them. Answers the names that failed, with why.
 const registerAgents = async ($: EngineInterface): Promise<string[]> => {
   const results = await Promise.all(
     [...AGENTS, COORDINATOR].map(async a => {
@@ -31,7 +31,7 @@ const registerAgents = async ($: EngineInterface): Promise<string[]> => {
         return null
       } catch {
         try {
-          const tools = a.tools?.filter(t => t !== 'SendMessage')
+          const tools = a.tools?.filter(t => t !== 'SendMessage' && !t.startsWith('mcp__'))
           await $.agent.register({ ...spec, ...(tools ? { tools } : {}) })
           return null
         } catch (err) {
