@@ -13,28 +13,34 @@ const asMode = (stored: unknown): Mode => (isMode(stored) ? stored : 'ask')
 // starts it over, and the next prompt registers them again if needed.
 let isRegistered = false
 
-// Registers every agent on its own, so one refused spec can't take the others
-// down; a spec refused with SendMessage is retried without it.
+// Registers all agents at once: one after another took long enough that the
+// hook's time budget cut the list off partway. Each agent is registered on its
+// own, so one refused spec can't take the others down; a spec refused with
+// SendMessage is retried without it. Answers the names that failed, with why.
 const registerAgents = async ($: EngineInterface): Promise<string[]> => {
-  const failed: string[] = []
-  for (const a of [...AGENTS, COORDINATOR]) {
-    const spec = {
-      name: a.name,
-      description: a.description,
-      prompt: promptOf(a),
-      ...(a.model ? { model: a.model } : {}),
-    }
-    try {
-      await $.agent.register({ ...spec, ...(a.tools ? { tools: a.tools } : {}) })
-    } catch {
-      try {
-        const tools = a.tools?.filter(t => t !== 'SendMessage')
-        await $.agent.register({ ...spec, ...(tools ? { tools } : {}) })
-      } catch (err) {
-        failed.push(`${a.name}: ${err instanceof Error ? err.message : String(err)}`)
+  const results = await Promise.all(
+    [...AGENTS, COORDINATOR].map(async a => {
+      const spec = {
+        name: a.name,
+        description: a.description,
+        prompt: promptOf(a),
+        ...(a.model ? { model: a.model } : {}),
       }
-    }
-  }
+      try {
+        await $.agent.register({ ...spec, ...(a.tools ? { tools: a.tools } : {}) })
+        return null
+      } catch {
+        try {
+          const tools = a.tools?.filter(t => t !== 'SendMessage')
+          await $.agent.register({ ...spec, ...(tools ? { tools } : {}) })
+          return null
+        } catch (err) {
+          return `${a.name}: ${err instanceof Error ? err.message : String(err)}`
+        }
+      }
+    }),
+  )
+  const failed = results.filter((r): r is string => r !== null)
   isRegistered = failed.length === 0
 
   return failed
