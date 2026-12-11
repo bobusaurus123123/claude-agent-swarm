@@ -27,6 +27,7 @@ In the Claude desktop app, where `/plugin` does not run: click **+** next to the
 1. **Registers 25 specialist agent types** at session start, each named `agent-swarm:<name>`, with its own role prompt, tool access and model, plus an optional extra one, `agent-swarm:coordinator`.
 2. **Adds swarm rules to Claude's system prompt**: when to use the swarm, and how, in the mode you picked.
 3. **`/swarm`** lists the agents and the current mode; the status line shows `Swarm: 25 agents · <mode>`.
+4. **`/swarm usage`** shows what the swarm cost this session: runs, input, cache reads, output and estimated cost per agent type, the swarm total, other agents, and the main conversation for comparison. Finished agents are kept, so the table covers the whole session (until `/clear` or a restart).
 
 ## When to use it, and when not
 

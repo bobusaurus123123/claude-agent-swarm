@@ -106,3 +106,43 @@ test('ask is the default, and switching to off works', async ($, on) => {
   await $.prompt.submit({ text: 'fix another typo' } as never)
   expect(seen.join(' ')).toContain('Agent swarm mode: off')
 })
+
+const agent = (id: string, type: string, input: number, output: number, usd: number) => ({
+  id, type, description: '', status: 'idle', kind: 'local_agent', taskStatus: 'completed',
+  label: '', startTime: 0, cwd: '/', tokenCount: 0, tokenSamples: [],
+  usage: [{ model: 'm', input_tokens: input, output_tokens: output, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 }],
+  cost: { usd },
+})
+
+test('/swarm usage sums tokens per swarm agent and keeps finished ones', async ($, on) => {
+  mock.store(on)
+  let listed: unknown[] = [
+    agent('a1', 'agent-swarm:tester', 5000, 800, 0.4),
+    agent('a2', 'agent-swarm:tester', 3000, 200, 0.2),
+    agent('a3', 'agent-swarm:writer', 2000, 1500, 0.1),
+    agent('a4', 'Explore', 1000, 100, 0.05),
+  ]
+  on('agent.list', () => ({ value: listed }) as never)
+  on('session.usage', () => ({ value: { startedAt: 0, context: {}, rateLimits: [], cost: { usd: 2 } } }) as never)
+
+  // A first look saves every listed agent; later the engine drops the finished ones.
+  await $.command.run({ command: 'swarm', args: 'usage' } as never)
+  listed = []
+
+  const report = (await $.command.run({ command: 'swarm', args: 'usage' } as never)).text ?? ''
+  expect(report).toContain('tester')
+  expect(report).toContain('8,000')
+  expect(report).toContain('writer')
+  expect(report).toContain('Swarm total')
+  expect(report).toContain('other agents')
+  expect(report).toContain('Main conversation: ~$1.25')
+})
+
+test('/swarm usage says so when no swarm agent ran', async ($, on) => {
+  mock.store(on)
+  on('agent.list', () => ({ value: [] }) as never)
+  on('session.usage', () => ({ value: { startedAt: 0, context: {}, rateLimits: [] } }) as never)
+
+  const report = (await $.command.run({ command: 'swarm', args: 'usage' } as never)).text ?? ''
+  expect(report).toContain('No swarm agent has run')
+})

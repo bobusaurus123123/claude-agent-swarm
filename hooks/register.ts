@@ -1,7 +1,28 @@
+import { atom, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
+import type { AgentUsage } from '../types'
 import { AGENTS, COORDINATOR, promptOf } from './agents'
 import { MODES, type Mode, isMode, modeContext, swarmRules } from './modes'
+import { usageOf, usageReport } from './usage'
+
+// Every agent's usage this session, by agent id. The engine drops a finished
+// agent from its list after a while, so each reading is kept here. Change the
+// tag when AgentUsage changes: it declines what an older version stored.
+const usage = atom({ plugin: 'agent-swarm', key: 'usage' } as const, {} as Record<string, AgentUsage>, {
+  shape: 'usage-1',
+})
+
+// Saves the current reading of every agent the engine still lists.
+const snapshot = async ($: EngineInterface): Promise<Record<string, AgentUsage>> => {
+  const agents = await $.agent.list()
+
+  return update($, usage, kept => {
+    const next = { ...kept }
+    for (const a of agents) next[a.id] = usageOf(a)
+    return next
+  })
+}
 
 const PLUGIN = 'agent-swarm'
 const MODE_KEY = 'mode'
@@ -64,7 +85,7 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register({
       name: 'swarm',
-      description: 'List the agents, or switch mode: /swarm ask | auto | off | direct | coordinator | team',
+      description: 'List the agents, show token use (/swarm usage), or switch mode: /swarm ask | auto | off | direct | coordinator | team',
     })
     await setUp($)
 
@@ -95,8 +116,23 @@ export const register: Register = on => {
     return next({ ...e, context: [...(e.context ?? []), modeContext(mode, depth)] })
   })
 
+  // An agent's turn just ended: keep its final numbers before the engine drops it.
+  on('turn.complete', async ($, e, next) => {
+    const done = await next(e)
+    if (e.agentId) await snapshot($)
+
+    return done
+  })
+
   on('command.run', { command: 'swarm' }, async ($, e) => {
     const arg = (e.args ?? '').trim().toLowerCase().replace(/^mode\s+/, '')
+
+    if (arg === 'usage') {
+      const agents = await snapshot($)
+      const { cost } = await $.session.usage()
+
+      return { text: usageReport(agents, cost?.usd) }
+    }
 
     if (arg === '') {
       const mode = asMode(await $.store.get(MODE_KEY))
@@ -108,7 +144,7 @@ export const register: Register = on => {
         text: [
           ...(errors.length > 0 ? ['Agents that failed to load:', ...errors, ''] : []),
           `Mode: ${mode} – ${MODES[mode]}`,
-          'Switch with /swarm ask | auto | off | direct | coordinator | team',
+          'Switch with /swarm ask | auto | off | direct | coordinator | team; token use: /swarm usage',
           '',
           ...list,
         ].join('\n'),
