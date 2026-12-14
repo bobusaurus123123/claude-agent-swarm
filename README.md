@@ -2,6 +2,10 @@
 
 A Claude Code mod that gives Claude **25 specialised agents**. When a task is big enough to pay off, Claude splits it into subtasks, assigns each one to the best-matching agent and runs them in parallel. By default it asks you first; small tasks it keeps doing on its own.
 
+![A task with four independent parts: Claude asks first, runs four agents in parallel, then /swarm usage shows what each one cost](docs/demo.gif)
+
+*Animated illustration of a session; the numbers are examples.*
+
 Website: https://bobusaurus123123.github.io/claude-agent-swarm/
 
 ## Install
